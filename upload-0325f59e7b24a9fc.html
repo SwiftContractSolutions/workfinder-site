@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="en-GB">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>You're in | Swift Work Finder</title>
+<meta name="robots" content="noindex">
+<link rel="icon" href="data:image/svg+xml,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 32 32'><rect width='32' height='32' rx='6' fill='%2316191d'/><path d='M7 16.5l6 6L25 10' fill='none' stroke='%23ff6a13' stroke-width='4.5' stroke-linecap='square'/></svg>" type="image/svg+xml">
+<style>
+:root{color-scheme:light dark;--bg:#fff;--ink:#16191d;--mute:#555c66}
+@media(prefers-color-scheme:dark){:root{--bg:#121416;--ink:#eef0f2;--mute:#a8afb8}}
+body{font:17px/1.6 system-ui,-apple-system,"Segoe UI",sans-serif;margin:0;color:var(--ink);background:var(--bg);border-top:8px solid #ff6a13}
+main,footer{max-width:680px;margin:0 auto;padding:40px 20px 8px}footer{padding:24px 20px 48px;font-size:14px;color:var(--mute)}
+h1{font-size:32px;line-height:1.15;margin:0 0 14px}h2{font-size:20px;margin:28px 0 4px}p{margin:0 0 14px}a{color:inherit}.mute{color:var(--mute)}
+.btn{display:inline-flex;align-items:center;min-height:48px;padding:0 22px;border-radius:6px;background:#ff6a13;color:#1a0d03;font-weight:700;text-decoration:none}
+</style>
+</head>
+<body>
+<main>
+<h1 id="head">You're in. Your 30 days free have started.</h1>
+<p id="first">Your first Work Finder email arrives on Monday morning.</p>
+<p>It comes from Swift Work Finder. If you can't see it, look in your junk folder and mark it as not junk, so the next ones reach you.</p>
+<p>Nothing is charged for 30 days. We'll email you 7 days before your first payment. If you cancel before that payment, you pay nothing.</p>
+<p class="mute" id="note" role="status">Finishing your sign-up…</p>
+<p>Want to change your trades or counties, or cancel? Email <a href="mailto:admin@swiftcontractsolutions.com">admin@swiftcontractsolutions.com</a>, or see <a href="/#faq">how to cancel or move tier</a>.</p>
+<p><a href="/">Back to Swift Work Finder</a></p>
+<script>
+{
+// Same web app URL as FORM_ENDPOINT in index.html
+const FORM_ENDPOINT = "https://script.google.com/macros/s/AKfycbx60cgg-kWRHRBJoIu4rUJGhWey0iL-Z5EPGGCyeZuHlYGibPYB0_SjirkCkJkGn4w/exec";
+const $ = (id) => document.getElementById(id);
+const sid = new URLSearchParams(location.search).get("session_id") || "";
+if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) {
+  $("head").textContent = "Welcome to Swift Work Finder";
+  $("first").textContent = "If you've just added your card, your first email arrives on Monday morning.";
+  $("note").textContent = "If you didn't get as far as the card page, go back and finish the form.";
+} else {
+  // The next Monday after today, by the UK calendar
+  const uk = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/London" }));
+  uk.setDate(uk.getDate() + ((8 - uk.getDay()) % 7 || 7));
+  $("first").textContent = "Your first Work Finder email arrives on the morning of " + uk.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ".";
+  if (sid.startsWith("cs_test_")) {
+    // Test sign-up: no real money, so the sheet isn't told and the links go back to the test page
+    $("note").textContent = "This was a test sign-up. No real money moved, and no email will arrive on Monday.";
+    for (const l of document.querySelectorAll('a[href^="/"]')) if (/^\/(#|$)/.test(l.getAttribute("href"))) l.href = "/test.html" + l.getAttribute("href").slice(1);
+  } else fetch(FORM_ENDPOINT, { method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({ action: "confirm", session_id: sid }) })
+    .then(() => { $("note").textContent = "There's nothing else you need to do."; })
+    .catch(() => { $("note").textContent = "There's nothing else you need to do. We'll check your sign-up by hand."; });
+}
+}
+</script>
+</main>
+<footer>Swift Work Finder is a service of Swift Contract Solutions, a trading name of JACO Global Limited, registered in England and Wales, company number 11831330. Registered office: Suite 4 Second Floor, Viscount House, River Lane, Saltney, Chester, CH4 8RH.<br><a href="https://swiftcontractsolutions.com/terms">Terms</a> · <a href="https://swiftcontractsolutions.com/refunds-and-cancellations">Refunds and Cancellations</a> · <a href="/test-privacy.html">Privacy</a></footer>
+</body>
+</html>
