@@ -1,0 +1,79 @@
+name: Build sign-up page
+on:
+  workflow_dispatch:
+    inputs:
+      mode:
+        description: "preview (early.html) or live (index.html)"
+        default: "preview"
+permissions:
+  contents: write
+  pages: write
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build
+        shell: python
+        env:
+          MODE: ${{ github.event.inputs.mode }}
+        run: |
+          import re,sys
+          import os
+          LIVE = os.environ.get("MODE") == "live"
+          s = open("test.html", encoding="utf-8").read()
+          def r(a, b, n=1):
+              global s
+              if s.count(a) < 1: sys.exit("not found: " + a[:60])
+              s = s.replace(a, b) if n == 0 else s.replace(a, b, n)
+          def rx(p, b):
+              global s
+              s, n = re.subn(p, lambda m: b, s, count=1, flags=re.S)
+              if n != 1: sys.exit("not found: " + p[:60])
+          # What's different from the card version
+          r("<title>TEST COPY | ", "<title>")
+          rx(r'<p style="margin:0;padding:10px 16px;background:#ffe08a.*?</p>', "" if LIVE else '<p style="margin:0;padding:10px 16px;background:#ffe08a;color:#1a0d03;text-align:center;font-weight:600">Preview. Not public yet.</p>')
+          r("Free for 30 days. We take your card at sign-up but charge nothing until day 31, and if you cancel before then you pay nothing.", "No card needed today. Save your place and we'll email you when your free 30 days can start.")
+          r("All start with 30 days free, then you pay monthly in pounds.", "All start with 30 days free, then you pay monthly in pounds. You can save your place now without a card.")
+          for t in ("Bronze", "Silver", "Gold"): r(f"Start {t} free", f"Choose {t}")
+          r('<a href="#signup">Start free trial</a>', '<a href="#signup">Save your place</a>')
+          r("<h2>Start your free 30 days</h2>", "<h2>Save your free place</h2>")
+          rx(r"Fill in your trades and areas, then add a card.*?cancel online in a minute\.", "We're opening to our first firms now. Tell us your trades and areas, and we'll email you when your free 30 days can start. There's no card to add today and nothing to pay. When you're ready to start, we'll ask for a card, charge nothing for 30 days, then charge your tier's monthly price until you cancel. Prices exclude VAT. Changed your mind? Email us and we'll take you off the list.")
+          r(">Continue to add your card</button>", ">Save my place</button>")
+          r("By continuing you agree to our", "This isn't an order. If you go on to start your 30 days, our")
+          r('Refunds and Cancellations</a>. Our <a', 'Refunds and Cancellations</a> will apply. Our <a')
+          r(" Stripe takes your card on its own secure page, and we never see your card number.</p>", "</p>")
+          r("about 2 to 4 leads", "about 1 to 4 leads")
+          rx(r"<summary>Why do you take a card for a free trial\?</summary><p>.*?</p>", "<summary>Do I need a card today?</summary><p>No. Save your place and we'll email you when your free 30 days can start. We'll ask for a card then, so your leads carry on without a break if you decide to stay. Nothing is charged for the first 30 days, and we email you 7 days before the first payment. Cancel before day 31 and you pay nothing at all.</p>")
+          rx(r'STRIPE: \{ bronze: "[^"]*", silver: "[^"]*", gold: "[^"]*" \}', 'STRIPE: { bronze: "", silver: "", gold: "" }')
+          rx(r'PORTAL: "[^"]*"', 'PORTAL: ""')
+          r('status: "card_pending"', 'status: "waiting"')
+          r("Saving, then taking you to the card page…", "Saving…")
+          r("Saved. Payment isn't switched on yet, so we'll email you to finish setting up.", "You're on the list, thank you. We'll email you when your free 30 days can start.")
+          if LIVE: r('company: ("TEST " + f.elements.company.value.trim()).trim()', 'company: f.elements.company.value.trim()')
+          s = re.sub(r'<meta (property="og:image[^"]*"|name="twitter:card")[^>]*>\n?', "", s)
+          rx(r"<summary>Can I move between.*?</summary><p>.*?</p>", "<summary>Can I move between Bronze, Silver and Gold?</summary><p>Yes, any time. Email us the tier, trades and counties you want. If you're already paying, moving up starts straight away and you pay the difference for the rest of the month. Moving down starts from your next payment.</p>")
+          rx(r"<summary>How do I cancel\?</summary><p>.*?</p>", "<summary>How do I cancel?</summary><p>Reply to any email, or email <a href=\"mailto:admin@swiftcontractsolutions.com\">admin@swiftcontractsolutions.com</a>. There's no minimum term and no notice period. Cancel in the free month and you're never charged. Cancel later and your emails carry on until the end of the month you've paid for.</p>")
+          r('if (CONFIG.PORTAL) document.getElementById("portal").href = CONFIG.PORTAL;', "")
+          out = "early.html"
+          if LIVE:
+              out = "index.html"
+              s = s.replace('<meta name="robots" content="noindex,nofollow">', '<link rel="canonical" href="https://workfinder.swiftcontractsolutions.com/">')
+              s = s.replace("test-privacy.html", "privacy.html")
+              p = open("test-privacy.html", encoding="utf-8").read()
+              p = re.sub(r'<meta name="robots"[^>]*>', "", p)
+              p = p.replace("test.html", "")
+              open("privacy.html", "w", encoding="utf-8").write(p)
+              open("robots.txt", "w").write("User-agent: *\nAllow: /\n")
+          open(out, "w", encoding="utf-8").write(s)
+          print("wrote", out, len(s))
+      - name: Save
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git config user.name "work-finder"
+          git config user.email "actions@users.noreply.github.com"
+          git add -A
+          git commit -m "Build sign-up page (${{ github.event.inputs.mode }})" || exit 0
+          git push
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
