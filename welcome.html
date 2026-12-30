@@ -18,7 +18,7 @@ h1{font-size:32px;line-height:1.15;margin:0 0 14px}h2{font-size:20px;margin:28px
 <body>
 <main>
 <h1 id="head">You're in. Your 30 days free have started.</h1>
-<p id="first">Your first Work Finder email arrives on Monday morning.</p>
+<p id="first">Your first list, with every job open today, should arrive within a few hours. After that, new leads arrive every Monday morning.</p>
 <p>It comes from Swift Work Finder. If you can't see it, look in your junk folder and mark it as not junk, so the next ones reach you.</p>
 <p>Nothing is charged for 30 days. We'll email you 7 days before your first payment. If you cancel before that payment, you pay nothing.</p>
 <p class="mute" id="note" role="status">Finishing your sign-up…</p>
@@ -32,16 +32,16 @@ const $ = (id) => document.getElementById(id);
 const sid = new URLSearchParams(location.search).get("session_id") || "";
 if (!/^cs_(test|live)_[A-Za-z0-9]+$/.test(sid)) {
   $("head").textContent = "Welcome to Swift Work Finder";
-  $("first").textContent = "If you've just added your card, your first email arrives on Monday morning.";
+  $("first").textContent = "If you've just added your card, your first list should arrive within a few hours.";
   $("note").textContent = "If you didn't get as far as the card page, go back and finish the form.";
 } else {
   // The next Monday after today, by the UK calendar
   const uk = new Date(new Date().toLocaleString("en-US", { timeZone: "Europe/London" }));
   uk.setDate(uk.getDate() + ((8 - uk.getDay()) % 7 || 7));
-  $("first").textContent = "Your first Work Finder email arrives on the morning of " + uk.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ".";
+  $("first").textContent = "Your first list, with every job open today, should arrive within a few hours. After that, new leads arrive every Monday morning, starting " + uk.toLocaleDateString("en-GB", { weekday: "long", day: "numeric", month: "long" }) + ". Silver and Gold also get new jobs on Wednesday and Friday, whenever there are any.";
   if (sid.startsWith("cs_test_")) {
     // Test sign-up: no real money, so the sheet isn't told and the links go back to the test page
-    $("note").textContent = "This was a test sign-up. No real money moved, and no email will arrive on Monday.";
+    $("note").textContent = "This was a test sign-up. No real money moved, and no leads will be emailed.";
     for (const l of document.querySelectorAll('a[href^="/"]')) if (/^\/(#|$)/.test(l.getAttribute("href"))) l.href = "/test.html" + l.getAttribute("href").slice(1);
   } else fetch(FORM_ENDPOINT, { method: "POST", mode: "no-cors", headers: {"Content-Type": "text/plain"}, body: JSON.stringify({ action: "confirm", session_id: sid }) })
     .then(() => { $("note").textContent = "There's nothing else you need to do."; })
