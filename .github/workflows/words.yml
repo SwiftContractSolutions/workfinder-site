@@ -1,0 +1,23 @@
+name: Update the hidden pages' wording
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+  pages: write
+jobs:
+  words:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Change the wording on the hidden pages only
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          echo "H4sIAAAAAAACA8VWUWvcRhB+v18x7IslspZr2kK4nAwNTUygCQEnmJDmYU9aWetb7YrdlVW19L93ZqSLL61dpy2mhgNpZ2bnm++bGdl0vQ8JfFy9LT9mR5v227MPfoArjWdOQ2W1CqA7ZezmBG2bHo9UjKXohqTF2YsbHSZ47V2tJuh8cMZdrWFsPVwPMcHoHf7CDhxdM/lBok0lSB76YCoNytV88vNRhMp3GF3AC1W1gHlrsMbtIjmnVkMzWAu+aUxllAXnE8YXm5P+7Eiu4B7g1sR0J+7LVjvCAzGpkCQ/Uqjmeq79FlPOqHyPnvQCWGIB7yhQP0LVF8birWw697YGZaNnSE6PBAiROLjUtdORspLfy2AY0z8mLJerTMzSJYNJMU3kkKg6va+LRf/7qhjWX6r6XBQMPRPGSSLUpmkwmXHQ+hE65Sb0GxwaI8emoGrNOMiA6AqByh7iZLEijCa1oFhcrA+Zsgx+JulQLknn7lHL+7NsDJx6Qt9VnORnlralNGrrh69QWLBgG2vO3vcE6Pvbu6lxe1PtNidoJQ+mK7WED5l+Hrz7VbNRyP96Axnf7LEyf7q+DzMm8dT22tGwEPvIiKKfm2Y4XNMH4iRqDENlSKJR652duJuXHNgFsxu/kV+32GdejnC2TV2KxoSYBC2BAPwMlyTnS+NqvawwBBDMjWaiv5zeZZHcfxc1m5w773ZHzM3mudNi6wcaW87Ajkieggb5QkuIBfzQJGZC4UUk+VzjEnDXSjkY1ukWyUOVIF3Tl7gfxjYTKb6WOxJqSUcDKOAJDLsi+Z98paz+USV9kQIaM6Hd8flzIeE3FhZhrkFY767waH5xQ6dxvPC98y61ezP8nuOlohC83MX/LIScNw+V+4i1/vtPwH2DhvRx9zi/aDgauxfytnOoY9BjZoE9tno/3svqeefnIaVdcTClS2OgIQz8OcUVPWxjFUyfjHd472Eg2+cs24dj808rM/9vEqe4ajzqLx0tpCwTScdUtKmzQn6XS2ReBTsdHoza4o7Wh0cUc4yb/EZVe9fTPF+vAP+a0seiV6ktrr1xGSYsVLi6+Xj6STY5e5iGPqCwd9O/YBfGrMnX9HFwKROvX11cvHpzLjDgGe5WXK1u0BwaS+rOrJHaVb7GTinFkJrjpyIvApKR5c925TczDCxSyS0V+XYGtqSOBW/rTOVlebrGGyOG9lZVOkN/vOBJecr+M5hG7qTwjZDuM/hdWbo1LEDEKO4AMwaTdBbz1R9isussEwoAAA==" | base64 -d | gunzip > /tmp/words.py
+          python3 /tmp/words.py . || true
+          git config user.name "work-finder"
+          git config user.email "actions@users.noreply.github.com"
+          git add test.html early.html welcome.html test-privacy.html || true
+          git commit -m "First list, and midweek jobs for Silver and Gold" || true
+          git push || true
+          gh api -X POST "repos/${{ github.repository }}/pages/builds" || true
